@@ -154,7 +154,7 @@ class _RadarHomePageState extends State<RadarHomePage> {
             const SizedBox(width: 6),
           ],
         ),
-        body: SafeArea(child: selectedTab == 3 ? _settings() : selectedTab == 0 ? _dashboard() : _technologyList()),
+        body: SafeArea(child: selectedTab == 4 ? _settings() : selectedTab == 3 ? _sourcesPage() : selectedTab == 0 ? _dashboard() : _technologyList()),
         bottomNavigationBar: NavigationBar(
           selectedIndex: selectedTab,
           onDestinationSelected: (value) => setState(() => selectedTab = value),
@@ -162,7 +162,7 @@ class _RadarHomePageState extends State<RadarHomePage> {
             NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'),
             NavigationDestination(icon: Icon(Icons.radar_outlined), selectedIcon: Icon(Icons.radar), label: 'التقنيات'),
             NavigationDestination(icon: Icon(Icons.bookmark_border), selectedIcon: Icon(Icons.bookmark), label: 'المحفوظات'),
-            NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'الإعدادات'),
+            NavigationDestination(icon: Icon(Icons.rss_feed), selectedIcon: Icon(Icons.rss_feed), label: 'المصادر'),\n            NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'الإعدادات'),
           ],
         ),
       ),
@@ -258,6 +258,123 @@ class _RadarHomePageState extends State<RadarHomePage> {
         ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: item.score, minHeight: 6, backgroundColor: const Color(0xFFE8EEEC), color: const Color(0xFF2A8A7D))),
       ])),
     );
+  }
+
+
+  Widget _sourcesPage() {
+    return StreamBuilder<List<TechSource>>(
+      stream: _repository.watchSources(),
+      builder: (context, snapshot) {
+        final sources = snapshot.data ?? <TechSource>[];
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Row(children: [
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('مصادر الأخبار', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+                SizedBox(height: 5),
+                Text('إدارة المواقع وخلاصات RSS/Atom على هذا الجهاز.'),
+              ])),
+              IconButton.filled(
+                tooltip: 'إضافة مصدر',
+                onPressed: _showAddSourceDialog,
+                icon: const Icon(Icons.add),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            if (snapshot.hasError)
+              const Text('تعذر تحميل قائمة المصادر.'),
+            if (sources.isEmpty)
+              const Card(child: Padding(
+                padding: EdgeInsets.all(22),
+                child: Column(children: [
+                  Icon(Icons.rss_feed, size: 36, color: Color(0xFF176B63)),
+                  SizedBox(height: 10),
+                  Text('لم تتم إضافة مصادر بعد', style: TextStyle(fontWeight: FontWeight.bold)),
+                  SizedBox(height: 5),
+                  Text('أضف موقعاً ورابط RSS الخاص به لبدء تجميع الأخبار.'),
+                ]),
+              )),
+            ...sources.map((source) => Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xFFE5F2EF),
+                  child: Icon(source.feedUrl == null ? Icons.language : Icons.rss_feed, color: const Color(0xFF176B63)),
+                ),
+                title: Text(source.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(source.feedUrl ?? source.url, maxLines: 2, overflow: TextOverflow.ellipsis),
+                isThreeLine: source.feedUrl != null,
+                trailing: PopupMenuButton<String>(
+                  onSelected: (value) async {
+                    if (value == 'toggle') {
+                      await _repository.setSourceActive(source.id, !source.isActive);
+                    } else if (value == 'delete') {
+                      await _repository.deleteSource(source.id);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(value: 'toggle', child: Text(source.isActive ? 'تعطيل المصدر' : 'تفعيل المصدر')),
+                    const PopupMenuItem(value: 'delete', child: Text('حذف المصدر')),
+                  ],
+                ),
+              ),
+            )),
+            const SizedBox(height: 12),
+            const Text('جمع الأخبار التلقائي سيُفعّل بعد استكمال خدمة قراءة الخلاصات والتحقق من الروابط.'),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _showAddSourceDialog() async {
+    final name = TextEditingController();
+    final website = TextEditingController();
+    final feed = TextEditingController();
+    final category = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('إضافة مصدر جديد'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextFormField(controller: name, decoration: const InputDecoration(labelText: 'اسم المصدر'), validator: (v) => v == null || v.trim().isEmpty ? 'أدخل اسم المصدر' : null),
+              TextFormField(controller: website, decoration: const InputDecoration(labelText: 'رابط الموقع'), keyboardType: TextInputType.url, validator: (v) => v == null || Uri.tryParse(v.trim())?.hasAbsolutePath != true || !v.trim().startsWith('http') ? 'أدخل رابطاً يبدأ بـ https://' : null),
+              TextFormField(controller: feed, decoration: const InputDecoration(labelText: 'رابط RSS/Atom (اختياري)'), keyboardType: TextInputType.url),
+              TextFormField(controller: category, decoration: const InputDecoration(labelText: 'المجال (اختياري)')),
+            ])),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                try {
+                  await _repository.addSource(
+                    name: name.text,
+                    websiteUrl: website.text,
+                    feedUrl: feed.text,
+                    category: category.text,
+                  );
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                } catch (_) {
+                  if (mounted) _notice('تعذر إضافة المصدر. تحقق من عدم تكرار رابط الموقع.');
+                }
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    name.dispose();
+    website.dispose();
+    feed.dispose();
+    category.dispose();
   }
 
   Widget _settings() => ListView(padding: const EdgeInsets.all(18), children: [
