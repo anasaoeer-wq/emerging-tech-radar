@@ -43,7 +43,7 @@ class TechArticles extends Table {
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase() : super(driftDatabase(name: 'emerging_tech_radar'));
 
-  LocalDatabase.forTesting(QueryExecutor executor) : super(executor);
+  LocalDatabase.forTesting(super.executor);
 
   @override
   int get schemaVersion => 1;
