@@ -20,9 +20,16 @@ class TechSources extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   TextColumn get url => text().unique()();
+  TextColumn get feedUrl => text().nullable()();
   TextColumn get sourceType => text().withDefault(const Constant('website'))();
+  TextColumn get category => text().nullable()();
+  TextColumn get language => text().withDefault(const Constant('unknown'))();
   TextColumn get description => text().nullable()();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get lastAttemptAt => dateTime().nullable()();
+  DateTimeColumn get lastSuccessAt => dateTime().nullable()();
+  TextColumn get lastError => text().nullable()();
+  IntColumn get lastArticleCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -46,7 +53,23 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(techSources, techSources.feedUrl);
+        await m.addColumn(techSources, techSources.category);
+        await m.addColumn(techSources, techSources.language);
+        await m.addColumn(techSources, techSources.lastAttemptAt);
+        await m.addColumn(techSources, techSources.lastSuccessAt);
+        await m.addColumn(techSources, techSources.lastError);
+        await m.addColumn(techSources, techSources.lastArticleCount);
+      }
+    },
+  );
 
   Future<int> saveTechnology(TechnologiesCompanion technology) =>
       into(technologies).insertOnConflictUpdate(technology);
@@ -71,6 +94,16 @@ class LocalDatabase extends _$LocalDatabase {
 
   Future<int> saveSource(TechSourcesCompanion source) =>
       into(techSources).insertOnConflictUpdate(source);
+
+  Stream<List<TechSource>> watchSources() =>
+      (select(techSources)..orderBy([(s) => OrderingTerm.asc(s.name)])).watch();
+
+  Future<void> setSourceActive(int id, bool active) =>
+      (update(techSources)..where((s) => s.id.equals(id)))
+          .write(TechSourcesCompanion(isActive: Value(active)));
+
+  Future<int> deleteSource(int id) =>
+      (delete(techSources)..where((s) => s.id.equals(id))).go();
 
   Future<int> saveArticle(TechArticlesCompanion article) =>
       into(techArticles).insertOnConflictUpdate(article);
