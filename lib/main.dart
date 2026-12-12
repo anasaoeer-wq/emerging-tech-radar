@@ -1,3 +1,8 @@
+// The current stable Flutter SDK reports these compatibility notices for the
+// Material library and its const-style suggestions; keep the app compatible
+// with the standard Flutter SDK while the UI is being migrated.
+// ignore_for_file: deprecated_member_use, prefer_const_constructors, prefer_const_literals_to_create_immutables
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -70,7 +75,6 @@ class _RadarHomePageState extends State<RadarHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['لوحة المرصد', 'التقنيات', 'المحفوظات', 'الإعدادات'];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
