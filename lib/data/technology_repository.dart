@@ -2,8 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'local_database.dart';
 
-/// Seeds the initial catalogue and imports bookmarks from the legacy
-/// SharedPreferences store without deleting the old values.
+/// Initializes the technology catalogue and exposes local source management.
 class TechnologyRepository {
   TechnologyRepository(this.database);
 
@@ -24,8 +23,6 @@ class TechnologyRepository {
         'تقنيات تخزين تستخدم إلكتروليتاً صلباً.', 0.86, 'battery'),
   ];
 
-  /// Safe to call on every launch: seed insertion happens only for an empty
-  /// catalogue, while legacy bookmarks are merged idempotently by name.
   Future<void> initialize({List<String> legacySavedNames = const []}) async {
     await database.transaction(() async {
       final existing = await database.select(database.technologies).get();
@@ -53,14 +50,34 @@ class TechnologyRepository {
     });
   }
 
-  Stream<List<Technology>> watchTechnologies() =>
-      database.watchTechnologies();
+  Stream<List<Technology>> watchTechnologies() => database.watchTechnologies();
+  Stream<List<Technology>> watchSavedTechnologies() => database.watchSavedTechnologies();
+  Future<void> setSaved(int id, bool isSaved) => database.setTechnologySaved(id, isSaved);
 
-  Stream<List<Technology>> watchSavedTechnologies() =>
-      database.watchSavedTechnologies();
+  Stream<List<TechSource>> watchSources() => database.watchSources();
 
-  Future<void> setSaved(int id, bool isSaved) =>
-      database.setTechnologySaved(id, isSaved);
+  Future<int> addSource({
+    required String name,
+    required String websiteUrl,
+    String? feedUrl,
+    String? category,
+    String language = 'unknown',
+  }) {
+    return database.saveSource(TechSourcesCompanion.insert(
+      name: name.trim(),
+      url: websiteUrl.trim(),
+      feedUrl: Value(feedUrl == null || feedUrl.trim().isEmpty ? null : feedUrl.trim()),
+      category: Value(category?.trim().isEmpty ?? true ? null : category!.trim()),
+      language: Value(language),
+    ));
+  }
+
+  Future<void> setSourceActive(int id, bool active) =>
+      database.setSourceActive(id, active);
+
+  Future<void> deleteSource(int id) async {
+    await database.deleteSource(id);
+  }
 }
 
 class _SeedTechnology {
