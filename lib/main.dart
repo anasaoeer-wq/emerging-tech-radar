@@ -6,6 +6,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:emerging_tech_radar/data/local_database.dart';
+import 'package:emerging_tech_radar/data/technology_repository.dart';
 
 void main() {
   runApp(const EmergingTechRadarApp());
@@ -40,7 +42,8 @@ class EmergingTechRadarApp extends StatelessWidget {
 }
 
 class TechItem {
-  const TechItem(this.name, this.category, this.stage, this.summary, this.score, this.icon);
+  const TechItem(this.name, this.category, this.stage, this.summary, this.score, this.icon, {this.id});
+  final int? id;
   final String name, category, stage, summary;
   final double score;
   final IconData icon;
@@ -62,6 +65,10 @@ class RadarHomePage extends StatefulWidget {
 }
 
 class _RadarHomePageState extends State<RadarHomePage> {
+  final LocalDatabase _database = LocalDatabase();
+  late final TechnologyRepository _repository = TechnologyRepository(_database);
+  List<TechItem> _items = technologies;
+  bool _databaseReady = false;
   int selectedTab = 0;
   String query = '';
   String category = 'الكل';
@@ -75,24 +82,51 @@ class _RadarHomePageState extends State<RadarHomePage> {
 
   Future<void> _loadSavedTechnologies() async {
     final preferences = await SharedPreferences.getInstance();
-    final stored = preferences.getStringList('saved_technologies') ?? <String>[];
+    final legacySaved = preferences.getStringList('saved_technologies') ?? <String>[];
+    await _repository.initialize(legacySavedNames: legacySaved);
+    final records = await _repository.watchTechnologies().first;
     if (!mounted) return;
     setState(() {
+      _items = records.map(_fromDatabase).toList();
       saved
         ..clear()
-        ..addAll(stored);
+        ..addAll(records.where((item) => item.isSaved).map((item) => item.name));
+      _databaseReady = true;
     });
   }
 
+  TechItem _fromDatabase(Technology item) {
+    final icon = switch (item.iconKey) {
+      'smart_toy' => Icons.smart_toy_outlined,
+      'psychology' => Icons.psychology_alt_outlined,
+      'hub' => Icons.hub_outlined,
+      'cell_tower' => Icons.cell_tower,
+      'battery' => Icons.battery_charging_full,
+      _ => Icons.memory,
+    };
+    return TechItem(item.name, item.category, item.stage, item.summary,
+        item.interestScore, icon, id: item.id);
+  }
+
   Future<void> _toggleSaved(TechItem item) async {
+    final isSaved = !saved.contains(item.name);
     setState(() {
-      if (!saved.add(item.name)) saved.remove(item.name);
+      if (isSaved) {
+        saved.add(item.name);
+      } else {
+        saved.remove(item.name);
+      }
     });
+    if (item.id != null) {
+      await _repository.setSaved(item.id!, isSaved);
+    }
+    // Keep the legacy preference until the migration has been verified in a
+    // released build; this also provides a backwards-compatible fallback.
     final preferences = await SharedPreferences.getInstance();
     await preferences.setStringList('saved_technologies', saved.toList());
   }
 
-  List<TechItem> get filtered => technologies.where((item) {
+  List<TechItem> get filtered => _items.where((item) {
     final matchesQuery = ('${item.name} ${item.category} ${item.summary}').contains(query.trim());
     final matchesCategory = category == 'الكل' || item.category == category;
     final matchesSaved = selectedTab != 2 || saved.contains(item.name);
@@ -157,7 +191,7 @@ class _RadarHomePageState extends State<RadarHomePage> {
       ),
       const SizedBox(height: 18),
       Row(children: [
-        _stat('التقنيات', '${technologies.length}', Icons.memory),
+        _stat('التقنيات', '${_items.length}', Icons.memory),
         const SizedBox(width: 10),
         _stat('المجالات', '6', Icons.category_outlined),
         const SizedBox(width: 10),
@@ -166,7 +200,7 @@ class _RadarHomePageState extends State<RadarHomePage> {
       const SizedBox(height: 24),
       _sectionTitle('تقنيات تحت الرصد', 'عرض الكل', () => setState(() => selectedTab = 1)),
       const SizedBox(height: 8),
-      ...technologies.take(3).map(_techCard),
+      ..._items.take(3).map(_techCard),
       const SizedBox(height: 10),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
         const Icon(Icons.info_outline, color: Color(0xFF176B63)),
@@ -177,7 +211,7 @@ class _RadarHomePageState extends State<RadarHomePage> {
   }
 
   Widget _technologyList() {
-    final categories = ['الكل', ...technologies.map((e) => e.category).toSet()];
+    final categories = ['الكل', ..._items.map((e) => e.category).toSet()];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 20), children: [
       Text(selectedTab == 2 ? 'تقنياتك المحفوظة' : 'مكتبة التقنيات', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
       const SizedBox(height: 5),
