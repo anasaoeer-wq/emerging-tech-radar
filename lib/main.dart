@@ -68,7 +68,6 @@ class _RadarHomePageState extends State<RadarHomePage> {
   final LocalDatabase _database = LocalDatabase();
   late final TechnologyRepository _repository = TechnologyRepository(_database);
   List<TechItem> _items = technologies;
-  bool _databaseReady = false;
   int selectedTab = 0;
   String query = '';
   String category = 'الكل';
@@ -91,7 +90,6 @@ class _RadarHomePageState extends State<RadarHomePage> {
       saved
         ..clear()
         ..addAll(records.where((item) => item.isSaved).map((item) => item.name));
-      _databaseReady = true;
     });
   }
 
