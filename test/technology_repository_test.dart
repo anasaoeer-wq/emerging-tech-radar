@@ -39,6 +39,29 @@ void main() {
         containsAll(['الحوسبة الكمية', 'البطاريات الصلبة']));
   });
 
+  test('manages news sources locally', () async {
+    final id = await repository.addSource(
+      name: 'مصدر تجريبي',
+      websiteUrl: 'https://example.com',
+      feedUrl: 'https://example.com/feed.xml',
+      category: 'تقنية',
+      language: 'ar',
+    );
+
+    var sources = await repository.watchSources().first;
+    expect(sources, hasLength(1));
+    expect(sources.single.feedUrl, 'https://example.com/feed.xml');
+    expect(sources.single.isActive, isTrue);
+
+    await repository.setSourceActive(id, false);
+    sources = await repository.watchSources().first;
+    expect(sources.single.isActive, isFalse);
+
+    await repository.deleteSource(id);
+    sources = await repository.watchSources().first;
+    expect(sources, isEmpty);
+  });
+
   test('does not overwrite an existing catalogue when seeding', () async {
     await database.saveTechnology(
       TechnologiesCompanion.insert(
