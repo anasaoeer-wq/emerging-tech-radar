@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176b63">
+  <meta name="description" content="مرصد التقنية - منصة عربية لرصد التقنيات الناشئة وتنظيمها.">
+  <title>مرصد التقنية</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+    :root{font-family:'Tajawal',Arial,sans-serif;color:#172b29;background:#f4f7f6}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1120px;margin:auto;padding:26px 22px 60px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}.brand{display:flex;align-items:center;gap:12px}.logo{background:#dcefeb;color:#176b63;border-radius:15px;padding:12px;font-size:24px}.brand h1{font-size:21px;margin:0}.brand small{color:#72817e}.pill{border:1px solid #dbe6e2;padding:8px 13px;border-radius:30px;color:#176b63;background:white;font-size:12px}.hero{background:linear-gradient(120deg,#124e4a,#238477);border-radius:26px;padding:36px;color:white;display:flex;justify-content:space-between;align-items:center;gap:20px}.hero h2{font-size:34px;line-height:1.4;margin:8px 0}.hero p{color:#d4e9e5;max-width:560px;line-height:1.9}.hero button{border:0;border-radius:12px;padding:12px 20px;background:white;color:#145d55;font:700 14px inherit;cursor:pointer}.orb{font-size:90px;opacity:.8;padding:15px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 30px}.stat,.tech{background:white;border:1px solid #e9efec;border-radius:18px;padding:19px}.stat strong{display:block;font-size:25px;color:#176b63}.stat span,.muted{color:#7a8985;font-size:13px}.heading{display:flex;justify-content:space-between;align-items:center;margin:24px 0 14px}.heading h3{margin:0;font-size:21px}.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}.tools input,.tools select{border:1px solid #dfe8e4;background:white;border-radius:12px;padding:12px 14px;font:inherit;min-width:190px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.tech h4{margin:0 0 6px;font-size:17px}.tech p{color:#667773;line-height:1.8;font-size:13px}.meta{display:flex;justify-content:space-between;align-items:center;margin-top:13px;font-size:12px}.tag{background:#e8f3f0;color:#176b63;padding:5px 10px;border-radius:20px}.bar{height:6px;background:#e8efec;border-radius:9px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:#2a8a7d}.foot{text-align:center;color:#84918e;font-size:12px;margin-top:30px}@media(max-width:650px){.hero{padding:25px}.hero h2{font-size:26px}.orb{display:none}.stats{gap:8px}.stat{padding:13px}.grid{grid-template-columns:1fr}.wrap{padding:17px 14px}.pill{display:none}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="brand"><div class="logo">◉</div><div><h1>مرصد التقنية</h1><small>اكتشف · حلّل · تابع</small></div></div><span class="pill">نسخة معاينة · بيانات محلية</span></header>
+  <section class="hero"><div><span>منصة عربية لاستشراف المستقبل</span><h2>ارصد التقنيات التي<br>تصنع الغد</h2><p>مساحة موحدة لاكتشاف التقنيات الناشئة، وفهم مجالاتها، ومتابعة مستويات نضجها وأثرها المحتمل.</p><button onclick="document.getElementById('library').scrollIntoView({behavior:'smooth'})">استكشف التقنيات ←</button></div><div class="orb">◉</div></section>
+  <section class="stats"><div class="stat"><strong>06</strong><span>تقنيات في العينة</span></div><div class="stat"><strong>06</strong><span>مجالات تقنية</span></div><div class="stat"><strong>01</strong><span>تقنية محفوظة افتراضياً</span></div></section>
+  <section id="library"><div class="heading"><h3>مكتبة التقنيات</h3><span class="muted" id="count">6 نتائج</span></div>
+  <div class="tools"><input id="search" placeholder="ابحث عن تقنية أو مجال..." aria-label="بحث"><select id="category" aria-label="تصفية حسب المجال"><option value="">كل المجالات</option><option>الحوسبة</option><option>الذكاء الاصطناعي</option><option>الصحة والتقنية</option><option>الصناعة</option><option>الاتصالات</option><option>الطاقة</option></select></div>
+  <div class="grid" id="items"></div></section>
+  <p class="foot">مرصد التقنية · نموذج أولي · المحتوى توضيحي ومحفوظ محلياً ولا يتصل بمصادر بيانات خارجية.</p>
+</div>
+<script>
+const data=[
+{name:'الذكاء الاصطناعي الوكيل',cat:'الذكاء الاصطناعي',stage:'ناشئ',score:96,desc:'أنظمة تنفذ مهام متعددة الخطوات وتنسق الأدوات مع وجود إشراف بشري.'},
+{name:'الحوسبة الكمية',cat:'الحوسبة',stage:'تجريبي',score:91,desc:'معالجة مسائل متخصصة بالاستفادة من مبادئ ميكانيكا الكم.'},
+{name:'البطاريات الصلبة',cat:'الطاقة',stage:'ناشئ',score:86,desc:'تقنيات تخزين طاقة تستخدم إلكتروليتاً صلباً بدلاً من السائل.'},
+{name:'التوائم الرقمية',cat:'الصناعة',stage:'تجاري',score:83,desc:'نماذج افتراضية تحاكي الأصول والعمليات والأنظمة الواقعية.'},
+{name:'واجهات الدماغ والحاسوب',cat:'الصحة والتقنية',stage:'بحثي',score:78,desc:'تقنيات لربط الإشارات العصبية بالأنظمة والأجهزة الرقمية.'},
+{name:'شبكات الجيل السادس',cat:'الاتصالات',stage:'بحثي',score:72,desc:'أبحاث الجيل التالي من الاتصالات اللاسلكية وما يرتبط بها.'}
+];
+const host=document.getElementById('items');
+function render(){const q=document.getElementById('search').value.trim().toLowerCase(),c=document.getElementById('category').value;const rows=data.filter(x=>(!c||x.cat===c)&&(!q||(x.name+x.cat+x.desc).toLowerCase().includes(q)));document.getElementById('count').textContent=rows.length+' نتائج';host.innerHTML=rows.map(x=>'<article class="tech"><h4>'+x.name+'</h4><span class="muted">'+x.cat+'</span><p>'+x.desc+'</p><div class="meta"><span class="tag">'+x.stage+'</span><strong>مؤشر الرصد '+x.score+'%</strong></div><div class="bar"><i style="width:'+x.score+'%"></i></div></article>').join('')||'<p class="muted">لا توجد نتائج مطابقة.</p>'}
+document.getElementById('search').addEventListener('input',render);document.getElementById('category').addEventListener('change',render);render();
+</script>
+</body>
+</html>
