@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const EmergingTechRadarApp());
@@ -64,7 +65,32 @@ class _RadarHomePageState extends State<RadarHomePage> {
   int selectedTab = 0;
   String query = '';
   String category = 'الكل';
-  final Set<String> saved = {'الذكاء الاصطناعي الوكيل'};
+  final Set<String> saved = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedTechnologies();
+  }
+
+  Future<void> _loadSavedTechnologies() async {
+    final preferences = await SharedPreferences.getInstance();
+    final stored = preferences.getStringList('saved_technologies') ?? <String>[];
+    if (!mounted) return;
+    setState(() {
+      saved
+        ..clear()
+        ..addAll(stored);
+    });
+  }
+
+  Future<void> _toggleSaved(TechItem item) async {
+    setState(() {
+      if (!saved.add(item.name)) saved.remove(item.name);
+    });
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList('saved_technologies', saved.toList());
+  }
 
   List<TechItem> get filtered => technologies.where((item) {
     final matchesQuery = ('${item.name} ${item.category} ${item.summary}').contains(query.trim());
@@ -184,7 +210,7 @@ class _RadarHomePageState extends State<RadarHomePage> {
             Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             Text(item.category, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
           ])),
-          IconButton(onPressed: () => setState(() => isSaved ? saved.remove(item.name) : saved.add(item.name)), icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border, color: const Color(0xFF176B63))),
+          IconButton(onPressed: () => _toggleSaved(item), icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border, color: const Color(0xFF176B63))),
         ]),
         const SizedBox(height: 10),
         Text(item.summary, style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 12)),
@@ -208,6 +234,7 @@ class _RadarHomePageState extends State<RadarHomePage> {
     _settingTile(Icons.language, 'اللغة', 'العربية'),
     _settingTile(Icons.palette_outlined, 'المظهر', 'فاتح'),
     _settingTile(Icons.storage_outlined, 'مصدر البيانات', 'بيانات محلية تجريبية'),
+    _settingTile(Icons.bookmark_outline, 'حفظ المفضلة', 'تُحفظ على هذا الجهاز'),
     _settingTile(Icons.sync, 'المزامنة', 'غير مفعّلة'),
     _settingTile(Icons.info_outline, 'حول التطبيق', 'مرصد التقنية · الإصدار 1.0.0'),
     const SizedBox(height: 18),
